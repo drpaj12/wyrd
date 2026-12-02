@@ -420,9 +420,7 @@ def run_notes(doc: dict[str, object]) -> list[str]:
     if failed:
         got, want = _num(doc, "seeds_routed"), _num(doc, "seeds_requested")
         n_req = f"{int(want)}" if want else f"{int(got or 0) + len(failed)}"
-        why = "; ".join(
-            f"seed {f.get('seed')}: {f.get('reason', 'did not route')}" for f in failed
-        )
+        why = "; ".join(f"seed {f.get('seed')}: {f.get('reason', 'did not route')}" for f in failed)
         notes.append(
             f"{len(failed)} of {n_req} seeds did not route and are left out of the "
             f"statistics ({why})."
