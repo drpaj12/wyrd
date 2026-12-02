@@ -243,6 +243,73 @@ class TestReport(unittest.TestCase):
         self.assertTrue(all(not w["hints"] for w in rows(doc, "words")))
 
 
+def build_with(patch: dict[str, object]) -> dict[str, object]:
+    """The report of the hand run with top-level walls.json keys replaced or merged."""
+    run = load.load(HAND)
+    for k, v in patch.items():
+        cur = run.doc.get(k)
+        run.doc[k] = {**cur, **v} if isinstance(cur, dict) and isinstance(v, dict) else v
+    return report.build(report.Inputs(run, design(), load.find_blif(run.run_dir), None, None))
+
+
+class TestRunNotes(unittest.TestCase):
+    def head(self, **kw: object) -> dict[str, Any]:
+        h = build_with({"headroom": kw})["headroom"]
+        assert isinstance(h, dict)
+        return h
+
+    def test_removal_gain_null_is_not_a_tie(self) -> None:
+        h = self.head(removal_gain_pct=None)
+        self.assertIsNone(h["removal_gain_pct"])
+        self.assertIn("not defined", h["removal_text"])
+        self.assertIn("shares a LUT", h["removal_text"])
+        self.assertNotIn("ties", h["removal_text"])
+
+    def test_removal_gain_zero_is_a_tie(self) -> None:
+        h = self.head(removal_gain_pct=0.0, removal_gain_note="tie note from odin3")
+        self.assertEqual(h["removal_text"], "tie note from odin3")
+        self.assertIn("ties", self.head(removal_gain_pct=0.0)["removal_text"])
+
+    def test_removal_gain_number(self) -> None:
+        self.assertIn("1.50%", self.head(removal_gain_pct=1.5)["removal_text"])
+
+    def notes(self, patch: dict[str, object]) -> str:
+        return "\n".join(str(n) for n in rows(build_with(patch), "notes"))
+
+    def test_truncated(self) -> None:
+        text = self.notes({"report": {"truncated": True, "saturated_at": [5, 10]}})
+        self.assertIn("lower bounds", text)
+        self.assertIn("5, 10", text)
+
+    def test_multi_clock(self) -> None:
+        text = self.notes({"report": {"multi_clock": True, "clocks": 2}})
+        self.assertIn("2 clocks", text)
+        self.assertIn("all clock domains together", text)
+
+    def test_failed_seeds(self) -> None:
+        patch = {"failed_seeds": [{"seed": 4, "W": 80, "reason": "unroutable"}]}
+        doc = build_with({**patch, "seeds_requested": 13})
+        self.assertEqual(len(rows(doc, "failed_seeds")), 1)
+        text = "\n".join(str(n) for n in rows(doc, "notes"))
+        self.assertIn("1 of 13 seeds did not route", text)
+        self.assertIn("unroutable", text)
+
+    def test_no_name_map_says_words_are_endpoints_and_drops_hints(self) -> None:
+        doc = build_with({"name_map": False})
+        self.assertIs(doc["name_map"], False)
+        self.assertIn("not an HDL word", "\n".join(str(n) for n in rows(doc, "notes")))
+        self.assertTrue(all(w["hints"] == [] for w in rows(doc, "words")))
+        self.assertIn("not HDL words", render.render(doc))
+        self.assertTrue(any(w["hints"] for w in rows(build(), "words")))
+
+    def test_partial_mapping_note(self) -> None:
+        text = self.notes({"provenance": {"mapped5": 0.4}})
+        self.assertIn("40%", text)
+
+    def test_clean_run_has_no_run_notes(self) -> None:
+        self.assertEqual(report.run_notes(load.load(HAND).doc), [])
+
+
 class TestSingleRun(unittest.TestCase):
     """A run without seeds: no LUT table, so the trunk is a share only."""
 
@@ -325,6 +392,24 @@ class TestCli(unittest.TestCase):
             code, _, err = self.run_cli(str(HAND), "--mux-cost", str(f))
             self.assertEqual(code, 1)
             self.assertIn("not a wyrd mux-cost", err)
+
+    def test_design_run_ignores_a_missing_vpr_gui(self) -> None:
+        with tempfile.TemporaryDirectory() as t:
+            machine = Path(t) / "machine.toml"
+            machine.write_text('[tools]\nvpr_gui = "/no/such/vpr_gui"\n')
+            saved = os.environ.get("WYRD_CONFIG")
+            os.environ["WYRD_CONFIG"] = str(machine)
+            try:
+                code, _, err = self.run_cli(
+                    str(SRC), "--odin3-flow", "/no/such/odin3-flow", "--out", str(Path(t) / "o")
+                )
+            finally:
+                if saved is None:
+                    os.environ.pop("WYRD_CONFIG")
+                else:
+                    os.environ["WYRD_CONFIG"] = saved
+        self.assertEqual(code, 1)
+        self.assertNotIn("vpr_gui", err)
 
     def test_usage_errors(self) -> None:
         self.assertEqual(self.run_cli(str(HAND), "--limit", "0")[0], 2)

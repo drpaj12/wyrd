@@ -80,7 +80,7 @@ def _mux(path: str | None) -> dict[str, object] | None:
 
 
 def _run_flow(args: argparse.Namespace, files: list[Path]) -> Path:
-    s = settings.load(None, {})
+    s = settings.load(None, {}, partial=True)
     spec = flow.FlowSpec(
         tuple(files),
         args.top,

@@ -56,7 +56,12 @@ def _head(doc: dict[str, object]) -> list[str]:
 
 
 def _words(doc: dict[str, object]) -> list[str]:
-    out = ["", "Wall words (endpoints within 2, 5, 10 % of the slowest)"]
+    title = "Wall words (endpoints within 2, 5, 10 % of the slowest)"
+    if doc.get("name_map") is False:
+        title = (
+            "Wall endpoints (names of endpoints, not HDL words; within 2, 5, 10 % of the slowest)"
+        )
+    out = ["", title]
     for w in _l(doc["words"]):
         where = _d(w["where"])
         out.append(

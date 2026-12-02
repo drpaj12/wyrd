@@ -97,13 +97,17 @@ def _where(design: hdl.Design, word: str, stmts: list[hdl.Stmt]) -> dict[str, ob
     }
 
 
+def _has_name_map(doc: dict[str, object]) -> bool:
+    return doc.get("name_map") is not False
+
+
 def _word_rows(inp: Inputs) -> list[dict[str, object]]:
     seeds = {r["word"]: r for r in inp.run.words_seeds}
     rows = []
     for r in inp.run.words:
         stmts = _word_stmts(inp.design, r["word"])
         extra = seeds.get(r["word"], {})
-        found = hints.hints_for(inp.design, stmts)
+        found = hints.hints_for(inp.design, stmts) if _has_name_map(inp.run.doc) else []
         rows.append(
             {
                 "word": r["word"],
@@ -170,16 +174,21 @@ def headroom_block(doc: dict[str, object]) -> dict[str, object]:
     head = _dict(doc, "headroom")
     removal = _num(head, "removal_gain_pct")
     note = head.get("removal_gain_note")
-    text = (
-        f"Fixing the worst path alone would lower the period by {removal:.2f}%."
-        if removal
-        else "Fixing the worst path alone gains nothing: another path ties with it."
-    )
+    note = note if isinstance(note, str) else None
+    if removal is None:
+        text = (
+            "Fixing the worst path alone: not defined, every listed path shares a LUT "
+            "with the worst path (no LUT-disjoint path in the report)."
+        )
+    elif removal == 0:
+        text = note or "Fixing the worst path alone gains nothing: another path ties with it."
+    else:
+        text = f"Fixing the worst path alone would lower the period by {removal:.2f}%."
     return {
         "sentences": [_gain_row(doc, 2), _gain_row(doc, 5)],
         "removal_gain_pct": removal,
         "removal_text": text,
-        "removal_note": note if isinstance(note, str) else None,
+        "removal_note": note,
     }
 
 
@@ -381,6 +390,56 @@ def mux_pairing(inp: Inputs, lines: dict[str, _Line]) -> list[dict[str, object]]
     return out
 
 
+def failed_block(doc: dict[str, object]) -> list[dict[str, object]]:
+    raw = doc.get("failed_seeds")
+    return [dict(f) for f in raw if isinstance(f, dict)] if isinstance(raw, list) else []
+
+
+def run_notes(doc: dict[str, object]) -> list[str]:
+    """Plain statements on how far the numbers can be trusted (cut report, clocks, seeds, names)."""
+    notes: list[str] = []
+    rep = _dict(doc, "report")
+    if rep.get("truncated"):
+        sat = rep.get("saturated_at")
+        where = (
+            f" (margins {', '.join(str(x) for x in sat)} %)"
+            if isinstance(sat, list) and sat
+            else ""
+        )
+        notes.append(
+            "The timing report was cut: counts at the margins it reaches are lower bounds"
+            f"{where}. Raise --walls-paths."
+        )
+    if rep.get("multi_clock"):
+        n = rep.get("clocks")
+        notes.append(
+            f"The design has {n if n else 'several'} clocks: "
+            "the wall is over all clock domains together."
+        )
+    failed = failed_block(doc)
+    if failed:
+        got, want = _num(doc, "seeds_routed"), _num(doc, "seeds_requested")
+        n_req = f"{int(want)}" if want else f"{int(got or 0) + len(failed)}"
+        why = "; ".join(
+            f"seed {f.get('seed')}: {f.get('reason', 'did not route')}" for f in failed
+        )
+        notes.append(
+            f"{len(failed)} of {n_req} seeds did not route and are left out of the "
+            f"statistics ({why})."
+        )
+    if not _has_name_map(doc):
+        notes.append(
+            "No name map: every wall word is an endpoint name, not an HDL word, so word counts "
+            "and the words in the headroom sentences mean little, and no pattern hints are given "
+            "(run with provenance on and without --timing-legacy)."
+        )
+    elif (m := _num(_dict(doc, "provenance"), "mapped5")) is not None and m < 1:
+        notes.append(
+            f"The name map covers {m:.0%} of the 5 % wall endpoints; the rest are unmapped."
+        )
+    return notes
+
+
 def build(inp: Inputs) -> dict[str, object]:
     doc = inp.run.doc
     runs = int(_num(doc, "seeds_routed") or 1)
@@ -391,6 +450,7 @@ def build(inp: Inputs) -> dict[str, object]:
         notes.append("No source files: no source line text and no pattern hints (give --src).")
     if runs < MIN_SEEDS_NUMBER:
         notes.append("Fewer than 5 runs: quote the median of 5 runs for the number.")
+    notes += run_notes(doc)
     seed_notes = _dict(doc, "seeds").get("notes")
     if isinstance(seed_notes, list):
         notes += [str(n) for n in seed_notes]
@@ -409,5 +469,9 @@ def build(inp: Inputs) -> dict[str, object]:
         "crucial": crucial_block(inp, lines),
         "look_at": rank_block(inp, lines),
         "mux_cost": mux_pairing(inp, lines),
+        "report": _dict(doc, "report"),
+        "name_map": _has_name_map(doc),
+        "mapped5": _num(_dict(doc, "provenance"), "mapped5"),
+        "failed_seeds": failed_block(doc),
         "notes": notes,
     }
