@@ -1,0 +1,14 @@
+.model patterns
+.inputs a b
+.outputs z
+.names a b la
+11 1
+.names a b lb
+11 1
+.names la lb lc
+11 1
+.names la lc ld
+11 1
+.names la ld z
+11 1
+.end

@@ -218,9 +218,10 @@ def state_decode_as_output(u: Unit) -> Hint | None:
         if s.kind not in ("assign", "comb"):
             continue
         outs = [n for n in s.lhs if (d := u.design.decl(s.file, n)) and d.direction == "output"]
-        regs = u.registers(s.file)
+        regs = u.registers(s.file) - _counters(u, s.file)
         for m in re.finditer(r"([A-Za-z_]\w*)\s*(==|!=)\s*([^&|?:;]+)", s.rhs):
-            if outs and m.group(1) in regs and _NUMBER.match(m.group(3).replace(" ", "")):
+            literal = m.group(3).replace(" ", "").rstrip(")")
+            if outs and m.group(1) in regs and _NUMBER.match(literal):
                 return Hint(
                     "state-decode-as-output",
                     "state decode used as an output",

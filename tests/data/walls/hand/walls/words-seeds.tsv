@@ -1,0 +1,8 @@
+word	label	runs_in_wall5	share_of_runs	endpoints_median
+reg:wide	register wide	12	1.0	8
+reg:rot	register rot	12	1.0	4
+stmt:patterns.v:11	patterns.v:11	6	0.5	2
+stmt:patterns.v:25	patterns.v:25	6	0.5	2
+out:rd	pad rd	6	0.5	1
+out:is_idle	pad is_idle	6	0.5	1
+out:tick	pad tick	6	0.5	1
