@@ -1,4 +1,4 @@
-"""Command line of Wyrd III: init, run, status, table, compare, timing, mux-cost, sim, tb, mimir."""
+"""Command line of Wyrd III: init, run, status, table, compare, timing, mux-cost, walls, sim, ..."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from wyrd import mimircli, muxcli, powercli, report, settings, tbcli, vizcli
+from wyrd import mimircli, muxcli, powercli, report, settings, tbcli, vizcli, wallscli
 from wyrd.guimodel import timing
 from wyrd.preflight import ProjectLocked, acquire_lock, preflight
 from wyrd.project import ConfigError, Project, load_project
@@ -402,6 +402,7 @@ def _parser() -> argparse.ArgumentParser:
     powercli.add_parser(sub)
     vizcli.add_parser(sub)
     muxcli.add_parser(sub)
+    wallscli.add_parser(sub)
     return p
 
 
@@ -424,6 +425,8 @@ def main(argv: list[str] | None = None) -> int:
         return vizcli.main(args)
     if args.command == "mux-cost":
         return muxcli.main(args)
+    if args.command == "walls":
+        return wallscli.main(args)
     handlers = {
         "run": _run,
         "status": _status,
