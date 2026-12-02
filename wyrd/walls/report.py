@@ -1,4 +1,4 @@
-"""The designer report of a slack wall run. JSON schema 1 (`wyrd-walls`)."""
+"""The designer report of a slack wall run. JSON schema 2 (`wyrd-walls`)."""
 
 from __future__ import annotations
 
@@ -11,11 +11,12 @@ from wyrd.walls import hdl, hints
 from wyrd.walls.load import Run, fanouts
 
 SCHEMA = "wyrd-walls"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2: word_source, words[].endpoints, trunk.single_run
 TOP_BALLS = 5
 TOP_CRUCIAL = 5
 TOP_RANK = 10
 TOP_LINES = 3
+TOP_ENDPOINTS = 3
 MIN_SEEDS_NUMBER = 5
 MIN_SEEDS_BALLS = 10
 _LOC = re.compile(r"^(?P<file>.+):(?P<line>\d+)$")
@@ -83,10 +84,20 @@ def _word_stmts(design: hdl.Design, word: str) -> list[hdl.Stmt]:
     return []
 
 
-def _where(design: hdl.Design, word: str, stmts: list[hdl.Stmt]) -> dict[str, object]:
+def _where(
+    design: hdl.Design,
+    word: str,
+    stmts: list[hdl.Stmt],
+    ends: list[dict[str, object]] | None = None,
+) -> dict[str, object]:
+    """Where a word is in the source: the statement of a `stmt:` word, the statements the reader
+    found for a register or output, else (a run with endpoints.tsv) the source location Odin III
+    gives the worst endpoint of the word."""
     loc = _word_loc(word)
     if loc is None and stmts:
         loc = (stmts[0].file, stmts[0].line)
+    if loc is None:
+        loc = next((p for e in ends or [] if (p := split_loc(str(e.get("hdl") or "")))), None)
     if loc is None:
         return {"file": None, "line": None, "source": None, "lines": []}
     return {
@@ -101,11 +112,40 @@ def _has_name_map(doc: dict[str, object]) -> bool:
     return doc.get("name_map") is not False
 
 
+def _endpoint_rows(inp: Inputs) -> dict[str, list[dict[str, object]]]:
+    """The endpoints within 5 % of the slowest, by word, worst first (endpoints.tsv; run 1)."""
+    out: dict[str, list[dict[str, object]]] = defaultdict(list)
+    for r in inp.run.endpoints:
+        if r.get("in5") != "1":
+            continue
+        out[r.get("word", "")].append(
+            {
+                "endpoint": r.get("endpoint"),
+                "pad": r.get("pad") == "1",
+                "rel_slack_pct": _float(r.get("rel_slack_pct")),
+                "slack_ns": _float(r.get("slack_ns")),
+                "hdl": r.get("file_line") or None,
+                "name": r.get("prov_name") or None,
+            }
+        )
+    for v in out.values():
+        v.sort(
+            key=lambda e: (
+                e["rel_slack_pct"] is None,
+                e["rel_slack_pct"] or 0.0,
+                str(e["endpoint"]),
+            )
+        )
+    return out
+
+
 def _word_rows(inp: Inputs) -> list[dict[str, object]]:
     seeds = {r["word"]: r for r in inp.run.words_seeds}
+    ends = _endpoint_rows(inp)
     rows = []
     for r in inp.run.words:
         stmts = _word_stmts(inp.design, r["word"])
+        mine = ends.get(r["word"], [])
         extra = seeds.get(r["word"], {})
         found = hints.hints_for(inp.design, stmts) if _has_name_map(inp.run.doc) else []
         rows.append(
@@ -118,7 +158,8 @@ def _word_rows(inp: Inputs) -> list[dict[str, object]]:
                 "luts_5pct": _int(r.get("luts_5pct")),
                 "runs_in_wall5": _int(extra.get("runs_in_wall5")) if extra else None,
                 "share_of_runs": _float(extra.get("share_of_runs")),
-                "where": _where(inp.design, r["word"], stmts),
+                "where": _where(inp.design, r["word"], stmts, mine),
+                "endpoints": mine[: inp.limit or TOP_ENDPOINTS],
                 "hints": [h.as_dict() for h in found],
             }
         )
@@ -280,10 +321,14 @@ def trunk_block(inp: Inputs, runs: int) -> dict[str, object]:
         "break_5_median": _median(sw, "break5"),
         "trunk_share_5_median": _median(sw, "trunk5"),
         "luts": None,
+        "single_run": _single_run_trunk(inp),
     }
     if not inp.run.luts:
         out["note"] = (
-            f"The LUTs of the trunk are named from {MIN_SEEDS_BALLS} seeds "
+            f"The wall core over the runs is named from {MIN_SEEDS_BALLS} seeds "
+            f"(--walls-seeds {MIN_SEEDS_BALLS}); this run has {runs}."
+            if out["single_run"]
+            else f"The LUTs of the trunk are named from {MIN_SEEDS_BALLS} seeds "
             f"(--walls-seeds {MIN_SEEDS_BALLS}); this run has {runs}."
         )
         return out
@@ -298,6 +343,53 @@ def trunk_block(inp: Inputs, runs: int) -> dict[str, object]:
         seen.add(lut["hdl"])
     out["luts"] = luts
     return out
+
+
+MIN_CUT_NOTE = (
+    '"in one minimum cut" marks a LUT that is in one fixed minimum cut of the 5 % wall paths '
+    "(the one nearest the path starts); other minimum cuts can exist."
+)
+
+
+def _trunk_row(inp: Inputs, r: dict[str, str]) -> dict[str, object]:
+    loc = split_loc(r.get("file_line", ""))
+    stmts = inp.design.stmts_at(*loc)[:1] if loc else []
+    return {
+        "rank": _int(r.get("rank")),
+        "lut": r.get("atom"),
+        "name": r.get("prov_name") or None,
+        "hdl": r.get("file_line") or None,
+        "source": _source(inp.design, r.get("file_line", "")),
+        "paths_through": _int(r.get("paths_through")),
+        "share": _float(r.get("share")),
+        "fanout": _int(r.get("fanout")),
+        "in_min_cut": r.get("in_min_cut") == "1",
+        "hints": [h.as_dict() for h in hints.hints_for(inp.design, stmts)],
+    }
+
+
+def _single_run_trunk(inp: Inputs) -> dict[str, object] | None:
+    """The trunk of run 1 from trunk.tsv: for x = 2 and 5, the LUTs on most wall paths, with the
+    HDL name and line, the fan-out and the minimum-cut mark as the file gives them. None when the
+    run has no trunk.tsv (an older Odin III)."""
+    if not inp.run.trunk_rows:
+        return None
+    lists: dict[str, list[dict[str, object]]] = {"x2": [], "x5": []}
+    seen: set[str] = set()
+    for r in inp.run.trunk_rows:
+        key = f"x{r.get('x')}"
+        if key not in lists:
+            continue
+        row = _trunk_row(inp, r)
+        hdl_key = f"{key}:{row['hdl']}"
+        if hdl_key in seen:  # the hints of a line are given once per list, with its first LUT
+            row["hints"] = []
+        seen.add(hdl_key)
+        lists[key].append(row)
+    for key, rows in lists.items():
+        rows.sort(key=lambda t: int(str(t["rank"])))
+        lists[key] = rows[: inp.limit or TOP_RANK]
+    return {"source": "trunk.tsv", "min_cut_note": MIN_CUT_NOTE, **lists}
 
 
 def _trunk_lut(inp: Inputs, r: dict[str, str], fan: dict[str, int], runs: int) -> dict[str, object]:
@@ -448,6 +540,11 @@ def build(inp: Inputs) -> dict[str, object]:
         notes.append("No source files: no source line text and no pattern hints (give --src).")
     if runs < MIN_SEEDS_NUMBER:
         notes.append("Fewer than 5 runs: quote the median of 5 runs for the number.")
+    if not inp.run.endpoints and not inp.run.trunk_rows:
+        notes.append(
+            "This run has no endpoints.tsv and no trunk.tsv (written by newer Odin III): the words "
+            "are counts per word and the trunk is named from 10 seeds."
+        )
     notes += run_notes(doc)
     seed_notes = _dict(doc, "seeds").get("notes")
     if isinstance(seed_notes, list):
@@ -461,6 +558,7 @@ def build(inp: Inputs) -> dict[str, object]:
         "wall": _dict(doc, "wall"),
         "class": class_block(doc),
         "headroom": headroom_block(doc),
+        "word_source": "endpoints.tsv" if inp.run.endpoints else "walls.tsv",
         "words": rows[: inp.limit] if inp.limit else rows,
         "trunk": trunk_block(inp, runs),
         "balls": balls_block(inp),

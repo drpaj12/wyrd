@@ -21,6 +21,7 @@ from wyrd.walls import flow, hdl, hints, load, render, report
 
 DATA = Path(__file__).parent / "data" / "walls"
 HAND = DATA / "hand"
+EXACT = DATA / "exact"  # one run with endpoints.tsv and trunk.tsv, no seeds
 SRC = HAND / "src" / "patterns.v"
 REAL = os.environ.get("WYRD_TEST_ODIN3"), os.environ.get("WYRD_TEST_ODIN3_FLOW")
 
@@ -217,8 +218,8 @@ class TestReport(unittest.TestCase):
         )
         self.assertIsNone(self.doc["mux_cost"])
 
-    def test_json_is_schema_1(self) -> None:
-        self.assertEqual((self.doc["schema"], self.doc["schema_version"]), ("wyrd-walls", 1))
+    def test_json_is_schema_2(self) -> None:
+        self.assertEqual((self.doc["schema"], self.doc["schema_version"]), ("wyrd-walls", 2))
         json.dumps(self.doc)
 
     def test_text_report(self) -> None:
@@ -241,6 +242,111 @@ class TestReport(unittest.TestCase):
         doc = report.build(report.Inputs(run, hdl.Design()))
         self.assertTrue(any("No source files" in str(n) for n in rows(doc, "notes")))
         self.assertTrue(all(not w["hints"] for w in rows(doc, "words")))
+
+
+def build_exact(src: bool = True, limit: int | None = None) -> dict[str, object]:
+    run = load.load(EXACT)
+    d = design() if src else hdl.Design()
+    return report.build(report.Inputs(run, d, load.find_blif(run.run_dir), None, limit))
+
+
+class TestExact(unittest.TestCase):
+    """A single run with endpoints.tsv and trunk.tsv: exact words per endpoint and the trunk."""
+
+    def setUp(self) -> None:
+        self.doc = build_exact()
+
+    def test_loaded(self) -> None:
+        run = load.load(EXACT)
+        self.assertEqual((len(run.endpoints), len(run.trunk_rows), len(run.luts)), (5, 4, 0))
+        self.assertEqual(self.doc["word_source"], "endpoints.tsv")
+        self.assertEqual(self.doc["runs"], 1)
+
+    def test_words_list_their_endpoints_worst_first(self) -> None:
+        wide = next(w for w in rows(self.doc, "words") if w["word"] == "reg:wide")
+        eps = wide["endpoints"]
+        self.assertEqual([e["endpoint"] for e in eps], ["wide[3]", "wide[4]"])
+        self.assertEqual((eps[0]["rel_slack_pct"], eps[0]["hdl"]), (0.0, "patterns.v:18"))
+        self.assertFalse(eps[0]["pad"])
+        rd = next(w for w in rows(self.doc, "words") if w["word"] == "out:rd")
+        self.assertTrue(rd["endpoints"][0]["pad"])
+        outside = next(w for w in rows(self.doc, "words") if w["word"] == "stmt:patterns.v:11")
+        self.assertEqual(outside["endpoints"], [])  # in10 only: not in the 5 % wall
+
+    def test_word_location_from_the_endpoint_when_no_source_is_read(self) -> None:
+        doc = build_exact(src=False)
+        wide = next(w for w in rows(doc, "words") if w["word"] == "reg:wide")
+        self.assertEqual((wide["where"]["file"], wide["where"]["line"]), ("patterns.v", 18))
+        self.assertIsNone(wide["where"]["source"])
+        rot = next(w for w in rows(doc, "words") if w["word"] == "reg:rot")
+        self.assertIsNone(rot["where"]["file"])
+
+    def test_trunk_from_the_file(self) -> None:
+        t = self.doc["trunk"]
+        assert isinstance(t, dict)
+        self.assertIsNone(t["luts"])
+        sr = t["single_run"]
+        self.assertEqual(sr["source"], "trunk.tsv")
+        top = sr["x5"][0]
+        self.assertEqual(
+            (top["lut"], top["hdl"], top["fanout"], top["in_min_cut"]),
+            ("la", "patterns.v:18", 3, True),
+        )
+        self.assertEqual((top["paths_through"], top["share"]), (7, 0.6))
+        self.assertEqual(top["name"], "patterns/$n1@patterns.v:18")
+        self.assertEqual(top["source"], "if (load) wide <= d;")
+        self.assertEqual([h["rule"] for h in top["hints"]], ["wide-register-one-strobe"])
+        self.assertEqual([r["rank"] for r in sr["x5"]], [1, 2, 3])
+        self.assertFalse(sr["x5"][1]["in_min_cut"])
+        self.assertEqual(sr["x5"][2]["hints"], [])  # the hint of a line is given once
+        self.assertEqual(len(sr["x2"]), 1)
+        self.assertIn("other minimum cuts can exist", sr["min_cut_note"])
+        self.assertIn("this run has 1", str(t["note"]))
+
+    def test_no_note_about_missing_files(self) -> None:
+        self.assertFalse(any("no endpoints.tsv" in str(n) for n in rows(self.doc, "notes")))
+
+    def test_text_report(self) -> None:
+        text = render.render(self.doc)
+        for want in (
+            "endpoint wide[3] (0% behind the slowest, at patterns.v:18)",
+            "Trunk of this run (trunk.tsv",
+            "1. LUT la at patterns.v:18: on 7 wall paths with a LUT (60%), "
+            "fan-out 3, in one minimum cut",
+            "2. LUT lc at patterns.v:25: on 5 wall paths with a LUT (40%), fan-out 2\n",
+            "other minimum cuts can exist",
+        ):
+            self.assertIn(want, text)
+
+    def test_limit_applies_to_the_new_lists(self) -> None:
+        doc = build_exact(limit=1)
+        t = doc["trunk"]
+        assert isinstance(t, dict)
+        self.assertEqual(len(t["single_run"]["x5"]), 1)
+        wide = next(w for w in rows(doc, "words") if w["word"] == "reg:wide")
+        self.assertEqual(len(wide["endpoints"]), 1)
+
+    def test_older_run_falls_back_and_says_so(self) -> None:
+        doc = build()  # the hand run has neither file
+        self.assertEqual(doc["word_source"], "walls.tsv")
+        t = doc["trunk"]
+        assert isinstance(t, dict)
+        self.assertIsNone(t["single_run"])
+        self.assertTrue(t["luts"])  # the wall core of the 12 runs, as before
+        self.assertTrue(
+            any("no endpoints.tsv and no trunk.tsv" in str(n) for n in rows(doc, "notes"))
+        )
+        self.assertTrue(all(w["endpoints"] == [] for w in rows(doc, "words")))
+        self.assertNotIn("Trunk of this run", render.render(doc))
+
+    def test_cli_json(self) -> None:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cli.main(["walls", str(EXACT), "--src", str(HAND / "src"), "--json"])
+        self.assertEqual(code, 0)
+        doc = json.loads(out.getvalue())
+        self.assertEqual((doc["schema_version"], doc["word_source"]), (2, "endpoints.tsv"))
+        self.assertEqual(doc["trunk"]["single_run"]["x5"][0]["lut"], "la")
 
 
 def build_with(patch: dict[str, object]) -> dict[str, object]:

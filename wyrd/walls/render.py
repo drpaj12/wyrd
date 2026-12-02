@@ -55,6 +55,15 @@ def _head(doc: dict[str, object]) -> list[str]:
     return head
 
 
+def _endpoint_line(e: dict[str, object]) -> str:
+    bits = []
+    if e.get("rel_slack_pct") is not None:
+        bits.append(f"{_fmt(e['rel_slack_pct'])}% behind the slowest")
+    if e.get("hdl"):
+        bits.append(f"at {e['hdl']}")
+    return f"      endpoint {e['endpoint']}" + (f" ({', '.join(bits)})" if bits else "")
+
+
 def _words(doc: dict[str, object]) -> list[str]:
     title = "Wall words (endpoints within 2, 5, 10 % of the slowest)"
     if doc.get("name_map") is False:
@@ -75,10 +84,32 @@ def _words(doc: dict[str, object]) -> list[str]:
         )
         if where.get("source"):
             out.append(f"      {where['source']}")
+        out += [_endpoint_line(e) for e in _l(w.get("endpoints"))]
         lines = [str(n) for n in _l_ints(where.get("lines"))]
         if len(lines) > 1:
             out.append(f"      assigned at lines {', '.join(lines)}")
         out += _hint_lines(w.get("hints"), "      ")
+    return out
+
+
+def _single_run(s: dict[str, object]) -> list[str]:
+    rows = _l(s.get("x5"))
+    if not rows:
+        return []
+    out = ["  Trunk of this run (trunk.tsv, the LUTs on most 5 % wall paths):"]
+    for t in rows:
+        cut = ", in one minimum cut" if t.get("in_min_cut") else ""
+        share = f"{float(str(t['share'])):.0%}" if t.get("share") is not None else "-"
+        out.append(
+            f"    {t['rank']}. LUT {t['lut']} at {t['hdl'] or '(no source)'}: "
+            f"on {t['paths_through']} wall paths with a LUT ({share}), "
+            f"fan-out {_fmt(t['fanout'])}{cut}"
+        )
+        if t.get("source"):
+            out.append(f"       {t['source']}")
+        out += _hint_lines(t.get("hints"), "       ")
+    if any(t.get("in_min_cut") for t in rows):
+        out.append(f"    Note: {s['min_cut_note']}")
     return out
 
 
@@ -91,6 +122,7 @@ def _trunk(doc: dict[str, object]) -> list[str]:
         f"at least {_fmt(t['break_5'])} LUTs cut every 5 % wall path "
         f"(break ratio {_fmt(t['break_ratio_5'])}; paths without a LUT: {_fmt(t['nolut_5'])}).",
     ]
+    out += _single_run(_d(t.get("single_run")))
     if t.get("note"):
         out.append(f"  {t['note']}")
     for lut in _l(t.get("luts")):

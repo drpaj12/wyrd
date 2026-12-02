@@ -40,7 +40,7 @@ def add_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None
     )
     p.add_argument("--pass1", action="store_true", help="read pass1/walls of a two-pass run")
     p.add_argument("--mux-cost", metavar="FILE", help="a `wyrd mux-cost --json` file to pair")
-    p.add_argument("--json", action="store_true", help="print the report as JSON (schema 1)")
+    p.add_argument("--json", action="store_true", help="print the report as JSON (schema 2)")
     p.add_argument("--limit", type=int, metavar="N", help="show at most N rows of each table")
     p.add_argument("--odin3", metavar="PATH", help="odin3 binary (default: machine settings)")
     p.add_argument(

@@ -1,5 +1,6 @@
 """Read the files `odin3-flow --walls` writes: `walls.json`, `walls.tsv`, `words-seeds.tsv`,
-`luts.tsv`, and the mapped BLIF (for the fan-out of a LUT)."""
+`luts.tsv`, `endpoints.tsv` and `trunk.tsv` (run 1, exact words and trunk), and the mapped BLIF (for
+the fan-out of a LUT in a run that has no `trunk.tsv`)."""
 
 from __future__ import annotations
 
@@ -25,6 +26,8 @@ class Run:
     words_seeds: list[dict[str, str]] = field(default_factory=list)
     luts: list[dict[str, str]] = field(default_factory=list)
     pass1: bool = False
+    endpoints: list[dict[str, str]] = field(default_factory=list)
+    trunk_rows: list[dict[str, str]] = field(default_factory=list)
 
 
 def read_tsv(path: Path) -> list[dict[str, str]]:
@@ -70,6 +73,8 @@ def load(path: Path, prefer_pass1: bool = False) -> Run:
         read_tsv(wdir / "words-seeds.tsv"),
         read_tsv(wdir / "luts.tsv"),
         is_pass1,
+        read_tsv(wdir / "endpoints.tsv"),
+        read_tsv(wdir / "trunk.tsv"),
     )
 
 
