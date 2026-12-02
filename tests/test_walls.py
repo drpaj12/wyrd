@@ -11,6 +11,7 @@ import contextlib
 import io
 import json
 import os
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -317,6 +318,36 @@ class TestExact(unittest.TestCase):
             "other minimum cuts can exist",
         ):
             self.assertIn(want, text)
+
+    def test_text_report_prints_both_trunk_lists_and_marks_the_endpoint_location(self) -> None:
+        text = render.render(self.doc)
+        self.assertIn("LUTs on most 2 % wall paths", text)
+        self.assertIn("LUTs on most 5 % wall paths", text)
+        self.assertLess(text.index("most 5 % wall paths"), text.index("most 2 % wall paths"))
+        text0 = render.render(build_exact(src=False))
+        self.assertNotIn("(worst endpoint)", text0)  # no source text, nothing to mark
+        wide = next(w for w in rows(self.doc, "words") if w["word"] == "reg:wide")
+        self.assertNotIn("(worst endpoint)", str(wide["where"]["source"]))  # its own statement
+        self.assertIn("no endpoint of this word within 5 %", text)
+
+    def test_trunk_row_without_a_rank_is_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d) / "run"
+            shutil.copytree(EXACT, root)
+            t = root / "walls" / "trunk.tsv"
+            lines = t.read_text().splitlines()
+            cols = lines[0].split("\t")
+            bad = {c: "" for c in cols}
+            bad.update(x="5", atom="zz", file_line="patterns.v:18", paths_through="9")
+            t.write_text("\n".join(lines + ["\t".join(bad[c] for c in cols)]) + "\n")
+            run = load.load(root)
+            doc = report.build(report.Inputs(run, design(), None, None, None))
+        trunk = doc["trunk"]
+        assert isinstance(trunk, dict)
+        sr = trunk["single_run"]
+        self.assertEqual([r["rank"] for r in sr["x5"]], [1, 2, 3])
+        self.assertNotIn("zz", [r["lut"] for r in sr["x5"]])
+        self.assertNotIn("0. LUT", render.render(doc))
 
     def test_limit_applies_to_the_new_lists(self) -> None:
         doc = build_exact(limit=1)

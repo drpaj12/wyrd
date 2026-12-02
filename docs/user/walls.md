@@ -45,14 +45,17 @@ wrapper of your machine): the flow runs as one plain process, and `--seeds N` is
    When the run has `endpoints.tsv` (Odin III writes it for one run) each word also lists its worst endpoints inside
    the 5 % wall (the first three, or `--limit N`): the endpoint name, how far it is behind the slowest in % of CPD,
    and the source location Odin III gives the endpoint. For a register or output the reader found no statement for,
-   that location is the word's location. `word_source` in the JSON says `endpoints.tsv` or `walls.tsv` (an older run:
+   that location is Odin III's location of the worst endpoint, marked "(worst endpoint)" in the source line, and not
+   necessarily the word's own statement. Only endpoints within 5 % are listed: a word seen only within 10 % shows a note
+   instead. `word_source` in the JSON says `endpoints.tsv` or `walls.tsv` (an older run:
    the counts per word only).
 3. **Trunk and break size.** The share of wall paths through one LUT, and the fewest LUTs whose removal cuts every
    5 % wall path. When the run has `trunk.tsv` the report names the trunk of that single run: the LUTs on most 5 % wall
    paths (rank 1 is the trunk), each with its HDL line, the text of that line, the number and share of wall paths
    through it, its fan-out as `trunk.tsv` gives it, and the mark "in one minimum cut" for a LUT that is in the exact
    minimum cut of the break size. That is one fixed minimum cut, the one nearest the path starts; other minimum cuts can
-   exist, so an unmarked LUT may be in another. With 10 or more seeds the report also names the wall core: the LUTs on a
+   exist, so an unmarked LUT may be in another. The text report prints the list for x = 5 and the list
+   for x = 2 (in the JSON `trunk.single_run.x5` and `x2`); a `trunk.tsv` row without a rank is skipped. With 10 or more seeds the report also names the wall core: the LUTs on a
    5 % wall path in at least 30 % of the runs, with the HDL line, its text, the fan-out of the LUT in the mapped BLIF,
    and the hints. A run without `trunk.tsv` gets the wall core from 10 seeds only, as before.
 4. **Critical balls** (10 or more seeds). Groups of LUTs that are near-critical again and again: size, how many are in

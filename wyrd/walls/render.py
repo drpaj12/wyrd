@@ -85,6 +85,8 @@ def _words(doc: dict[str, object]) -> list[str]:
         if where.get("source"):
             out.append(f"      {where['source']}")
         out += [_endpoint_line(e) for e in _l(w.get("endpoints"))]
+        if not w.get("endpoints") and doc.get("word_source") == "endpoints.tsv":
+            out.append("      (no endpoint of this word within 5 %; the counts include 10 %)")
         lines = [str(n) for n in _l_ints(where.get("lines"))]
         if len(lines) > 1:
             out.append(f"      assigned at lines {', '.join(lines)}")
@@ -93,22 +95,26 @@ def _words(doc: dict[str, object]) -> list[str]:
 
 
 def _single_run(s: dict[str, object]) -> list[str]:
-    rows = _l(s.get("x5"))
-    if not rows:
-        return []
-    out = ["  Trunk of this run (trunk.tsv, the LUTs on most 5 % wall paths):"]
-    for t in rows:
-        cut = ", in one minimum cut" if t.get("in_min_cut") else ""
-        share = f"{float(str(t['share'])):.0%}" if t.get("share") is not None else "-"
-        out.append(
-            f"    {t['rank']}. LUT {t['lut']} at {t['hdl'] or '(no source)'}: "
-            f"on {t['paths_through']} wall paths with a LUT ({share}), "
-            f"fan-out {_fmt(t['fanout'])}{cut}"
-        )
-        if t.get("source"):
-            out.append(f"       {t['source']}")
-        out += _hint_lines(t.get("hints"), "       ")
-    if any(t.get("in_min_cut") for t in rows):
+    out: list[str] = []
+    cut_seen = False
+    for key, pct in (("x5", 5), ("x2", 2)):
+        rows = _l(s.get(key))
+        if not rows:
+            continue
+        out.append(f"  Trunk of this run (trunk.tsv, the LUTs on most {pct} % wall paths):")
+        for t in rows:
+            cut = ", in one minimum cut" if t.get("in_min_cut") else ""
+            share = f"{float(str(t['share'])):.0%}" if t.get("share") is not None else "-"
+            out.append(
+                f"    {t['rank']}. LUT {t['lut']} at {t['hdl'] or '(no source)'}: "
+                f"on {t['paths_through']} wall paths with a LUT ({share}), "
+                f"fan-out {_fmt(t['fanout'])}{cut}"
+            )
+            if t.get("source"):
+                out.append(f"       {t['source']}")
+            out += _hint_lines(t.get("hints"), "       ")
+        cut_seen = cut_seen or any(t.get("in_min_cut") for t in rows)
+    if cut_seen:
         out.append(f"    Note: {s['min_cut_note']}")
     return out
 

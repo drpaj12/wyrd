@@ -45,6 +45,13 @@ def _int(text: str | None) -> int:
         return 0
 
 
+def _has_rank(row: dict[str, str]) -> bool:
+    try:
+        return int(float(row.get("rank") or "")) >= 1
+    except ValueError:
+        return False
+
+
 def _float(text: str | None) -> float | None:
     try:
         return float(text) if text not in (None, "") else None
@@ -96,14 +103,17 @@ def _where(
     loc = _word_loc(word)
     if loc is None and stmts:
         loc = (stmts[0].file, stmts[0].line)
+    from_end = False
     if loc is None:
         loc = next((p for e in ends or [] if (p := split_loc(str(e.get("hdl") or "")))), None)
+        from_end = loc is not None
     if loc is None:
         return {"file": None, "line": None, "source": None, "lines": []}
+    text = design.line_text(*loc)
     return {
         "file": loc[0],
         "line": loc[1],
-        "source": design.line_text(*loc),
+        "source": f"{text} (worst endpoint)" if from_end and text else text,
         "lines": sorted({s.line for s in stmts}) if stmts else [loc[1]],
     }
 
@@ -378,13 +388,14 @@ def _single_run_trunk(inp: Inputs) -> dict[str, object] | None:
     seen: set[str] = set()
     for r in inp.run.trunk_rows:
         key = f"x{r.get('x')}"
-        if key not in lists:
-            continue
+        if key not in lists or not _has_rank(r):
+            continue  # another x, or a row without a rank: it cannot be placed in the list
         row = _trunk_row(inp, r)
         hdl_key = f"{key}:{row['hdl']}"
-        if hdl_key in seen:  # the hints of a line are given once per list, with its first LUT
+        if row["hdl"] and hdl_key in seen:  # hints of a line: once per list, with its first LUT
             row["hints"] = []
-        seen.add(hdl_key)
+        if row["hdl"]:
+            seen.add(hdl_key)
         lists[key].append(row)
     for key, rows in lists.items():
         rows.sort(key=lambda t: int(str(t["rank"])))
