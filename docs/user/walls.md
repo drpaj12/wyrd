@@ -126,7 +126,7 @@ without `--mux-cost`) and `notes`. The keys of a version do not change; a new ke
 ## Where the ideas come from
 
 Each source has an entry, with the record it was checked against, in `wyrd/data/citations.toml` (the ids below) and
-in [CITATIONS](../CITATIONS.md). The slack wall as a figure of speech and the word "height" are from Bai, Visweswariah,
+in `docs/CITATIONS.md` in the repository. The slack wall as a figure of speech and the word "height" are from Bai, Visweswariah,
 Strenski and Hathaway, DAC 2002, DOI 10.1109/DAC.2002.1012594 (`bai2002uncertainty`). The criticality index is Van
 Slyke 1963 (`vanslyke1963pert`) and Dodin and Elmaghraby 1985 (`dodin1985criticality`); its use on the edges and nodes
 of a timing graph is Visweswariah et al. 2004 (`visweswariah2004ssta`); cruciality is argued for by Williams 1992
