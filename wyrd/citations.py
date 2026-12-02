@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
 
-_KINDS = ("paper", "software", "project", "font")
+_KINDS = ("paper", "software", "project", "font", "book", "preprint", "documentation")
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,8 @@ class Citation:
     venue: str = ""
     url: str = ""
     license: str = ""
+    doi: str = ""
+    checked: str = ""
 
 
 def _text(item: dict[str, object], key: str) -> str:
@@ -58,6 +60,8 @@ def _one(item: dict[str, object], n: int) -> Citation:
         venue=_text(item, "venue"),
         url=_text(item, "url"),
         license=_text(item, "license"),
+        doi=_text(item, "doi"),
+        checked=_text(item, "checked"),
     )
 
 
@@ -100,7 +104,8 @@ def render_markdown(items: list[Citation]) -> str:
         "|---|---|---|---|---|",
     ]
     for c in items:
-        cells = [c.name, c.kind, c.role, _reference(c), c.url]
+        link = c.url or (f"https://doi.org/{c.doi}" if c.doi else "")
+        cells = [c.name, c.kind, c.role, _reference(c), link]
         lines.append("| " + " | ".join(_cell(x) for x in cells) + " |")
     return "\n".join(lines) + "\n"
 

@@ -125,8 +125,12 @@ without `--mux-cost`) and `notes`. The keys of a version do not change; a new ke
 
 ## Where the ideas come from
 
-The slack wall as a figure of speech is from Bai, Visweswariah, Strenski and Hathaway, "Uncertainty-aware circuit
-optimization", DAC 2002 (DOI 10.1109/DAC.2002.1012594); the measured height, the class, the HDL words, the trunk, the
-break size and the critical ball are ours, defined on the Odin III page, which also credits the criticality index (Van
-Slyke 1963; Dodin and Elmaghraby 1985; Visweswariah et al. 2004), VPR's criticality (Marquardt, Betz and Rose,
-FPGA 2000) and the shifting bottleneck (Adams, Balas and Zawack 1988). The pattern hints are ours.
+Each source has an entry, with the record it was checked against, in `wyrd/data/citations.toml` (the ids below) and
+in [CITATIONS](../CITATIONS.md). The slack wall as a figure of speech and the word "height" are from Bai, Visweswariah,
+Strenski and Hathaway, DAC 2002, DOI 10.1109/DAC.2002.1012594 (`bai2002uncertainty`). The criticality index is Van
+Slyke 1963 (`vanslyke1963pert`) and Dodin and Elmaghraby 1985 (`dodin1985criticality`); its use on the edges and nodes
+of a timing graph is Visweswariah et al. 2004 (`visweswariah2004ssta`); cruciality is argued for by Williams 1992
+(`williams1992criticality`). VPR's slack and criticality are Marquardt, Betz and Rose, FPGA 2000
+(`marquardt2000tvplace`). The picture of a wall moving once its trunk is fixed is the shifting bottleneck of Adams,
+Balas and Zawack 1988 (`adams1988shifting`). The measured height, the class, the HDL words, the trunk, the break size,
+the critical ball and the pattern hints are ours; the definitions are on the Odin III page.
