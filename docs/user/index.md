@@ -40,6 +40,7 @@ The table with commands is in the [repository README](https://github.com/drpaj12
   `wyrd tb run|convert` ([testbench](testbench.md)).
 - Power (pilot): `wyrd power run`, activity-based FPGA and ASIC power estimates ([power](power.md)).
 - Mux cost: `wyrd mux-cost`, the mux bits, LUTs and select lateness of each HDL construct ([mux-cost](mux-cost.md)).
+- Slack walls: `wyrd walls`, why the design will not get faster, the HDL lines of the wall and pattern hints ([walls](walls.md)).
 - Play (optional): Midgard III, Verilog Town ([midgard](midgard.md)).
 
 ```{toctree}
@@ -55,6 +56,7 @@ simulation
 testbench
 power
 mux-cost
+walls
 midgard
 samples
 ```

@@ -210,8 +210,12 @@ def load(
     project_run: dict[str, object] | None,
     cli: dict[str, object],
     machine_file: Path | None = None,
+    partial: bool = False,
 ) -> Settings:
-    """Resolve settings from defaults, machine file, project [run] and cli."""
+    """Resolve settings from defaults, machine file, project [run] and cli.
+
+    With ``partial`` the GUI program ``vpr_gui`` is not checked (it is left unset), for commands
+    that never start it."""
     if project_run:
         bad = sorted(set(project_run) - PROJECT_KEYS)
         if bad:
@@ -230,6 +234,8 @@ def load(
                 raise ValueError(f"{source}: unknown setting {k!r}")
             values[k] = _merge_tools(_tools_of(values), v) if k == "tools" else v
             sources[k] = source
+    if partial:
+        values["vpr_gui"] = None
     return _build(values, sources, total)
 
 

@@ -1,0 +1,7 @@
+lut	provenance_name	hdl	s_N	s_C	rho_N	rho_N_lo90	rho_N_hi90	rho_C	class_N	ball	cruciality	wall5_runs	core
+la	patterns/$n1@patterns.v:18	patterns.v:18	12	9	0.96	0.8	1.0	0.7	hot	1	0.95	12	1
+lb	patterns/$n2@patterns.v:18	patterns.v:18	12	5	0.96	0.8	1.0	0.4	hot	1	0.5	9	1
+lc	patterns/$n3@patterns.v:25	patterns.v:25	11	3	0.9	0.7	1.0	0.2	hot	1	0.6	8	1
+ld	patterns/$n4@patterns.v:21	patterns.v:21	8	0	0.6	0.4	0.8	0.04	uncertain	2	0.3	4	0
+le	patterns/$n5@patterns.v:11	patterns.v:11	2	0	0.2	0.05	0.4	0.04	uncertain			1	0
+lf	patterns/$n6@patterns.v:32	patterns.v:32	0	0	0.04	0.0	0.1	0.04	uncertain		-0.2	0	0

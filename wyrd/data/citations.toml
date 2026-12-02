@@ -163,3 +163,87 @@ venue = "IEEE IPCCC 2025, pp. 363-370, doi:10.1109/IPCCC66453.2025.11304682"
 url = "https://github.com/NMSU-PEARL/Gate-Breaker"
 license = "BSD-3-Clause"
 role = "Netlist-to-RTL baseline for Loki"
+
+[[item]]
+id = "bai2002uncertainty"
+name = "Bai et al., uncertainty-aware optimization"
+kind = "paper"
+authors = "X. Bai, C. Visweswariah, P. N. Strenski, D. J. Hathaway"
+year = 2002
+title = "Uncertainty-aware circuit optimization"
+venue = "Proc. 39th Design Automation Conference (DAC), pp. 58-63"
+doi = "10.1109/DAC.2002.1012594"
+role = "Source of the 'wall' in the slack histogram and its 'height'; the name behind our slack wall and wall height"
+checked = "2026-12-02, Crossref record of the DOI (four authors, pages 58-63, Proc. 2002 Design Automation Conference) and OpenAlex record of the same DOI for the abstract. The abstract says: 'Well-tuned digital circuits have a large number of equally critical paths, which form a so-called \"wall\" in the slack histogram', 'the variation of the limiting slack is larger when the height of the wall is greater', and 'avoid the wall of equally critical paths'. Full text not read. The ACM copy (10.1145/513934.513935 and 10.1145/513918.513935 in Crossref) lists three authors only; use the IEEE record."
+
+[[item]]
+id = "visweswariah2004ssta"
+name = "Visweswariah et al., block-based SSTA"
+kind = "paper"
+authors = "C. Visweswariah, K. Ravindran, K. Kalafala, S. G. Walker, S. Narayan"
+year = 2004
+title = "First-order incremental block-based statistical timing analysis"
+venue = "Proc. 41st Design Automation Conference (DAC), pp. 331-336"
+doi = "10.1145/996566.996663"
+role = "Criticality probability of a timing graph edge or node (local and global criticality probabilities)"
+checked = "2026-12-02, Crossref record of the DOI (five authors, pp. 331-336) and OpenAlex abstract: 'The third novel contribution of this paper is the computation of local and global criticality probabilities... the probability of each edge or node of the timing graph being critical is computed.' Full text not read. A journal version with nine authors exists in IEEE TCAD 2006, pp. 2170-2180, DOI 10.1109/TCAD.2005.862751 (Crossref listing only, not read)."
+
+[[item]]
+id = "vanslyke1963pert"
+name = "Van Slyke"
+kind = "paper"
+authors = "R. M. Van Slyke"
+year = 1963
+title = "Monte Carlo Methods and the PERT Problem"
+venue = "Operations Research 11(5), pp. 839-860 (listed as a Letter to the Editor)"
+doi = "10.1287/opre.11.5.839"
+role = "First criticality index: the probability that an activity is on the critical path"
+checked = "2026-12-02, Crossref record of the DOI and OpenAlex abstract: 'Finally a \"critically\" index is defined for each activity. This index is simply the probability that the activity will be on the critical path.' The abstract prints the word as 'critically' (sic). Full text not read."
+
+[[item]]
+id = "dodin1985criticality"
+name = "Dodin and Elmaghraby"
+kind = "paper"
+authors = "B. M. Dodin, S. E. Elmaghraby"
+year = 1985
+title = "Approximating the Criticality Indices of the Activities in PERT Networks"
+venue = "Management Science 31(2), pp. 207-223"
+doi = "10.1287/mnsc.31.2.207"
+role = "Criticality index of an activity as the sum over the paths containing it; of a path as the probability it is the longest; a method that avoids enumerating paths"
+checked = "2026-12-02, Crossref record (Management Science 31 issue 2, Feb 1985, pp. 207-223, authors Dodin and Elmaghraby) and OpenAlex abstract. Full text not read."
+
+[[item]]
+id = "williams1992criticality"
+name = "Williams"
+kind = "paper"
+authors = "T. M. Williams"
+year = 1992
+title = "Criticality in stochastic networks"
+venue = "J. Operational Research Society 43(4), pp. 353-357"
+doi = "10.1057/jors.1992.50"
+role = "Argues the criticality index alone is too narrow; cruciality as the companion measure"
+checked = "2026-12-02, Crossref record (title, T. M. Williams, JORS 43 issue 4, pp. 353-357; Crossref also lists the older DOI 10.1038/sj/jors/0430407 for the same paper) and OpenAlex abstract: 'The common definition of criticality in stochastic networks is insufficiently general... An alternative metric, cruciality, has been proposed.' The abstract does not give the formula. That cruciality is the correlation between an activity duration and the project duration comes from secondary sources seen in a web search (not the paper), and one of them credits the correlation form to Elmaghraby. Who first defined it is NOT verified."
+
+[[item]]
+id = "marquardt2000tvplace"
+name = "Marquardt, Betz and Rose, T-VPlace"
+kind = "paper"
+authors = "A. Marquardt, V. Betz, J. Rose"
+year = 2000
+title = "Timing-driven placement for FPGAs"
+venue = "Proc. 2000 ACM/SIGDA 8th Int. Symp. on Field Programmable Gate Arrays (FPGA), pp. 203-213"
+doi = "10.1145/329166.329208"
+role = "VPR timing-driven placement: connection slack, criticality = 1 - Slack/Dmax raised to Criticality_Exponent"
+checked = "2026-12-02, Crossref record of the DOI (three authors, pp. 203-213, Feb 2000) and the author PDF on eecg.utoronto.ca read as text: Eq. 5 slack = Trequired(j) - Tarrival(i) - delay(i,j); Eq. 6 Criticality(i,j) = 1 - Slack(i,j)/Dmax; criticality raised to Criticality_Exponent; Section 5.2 experiments; a value of 8 chosen in Section 5.3 with lambda 0.5."
+
+[[item]]
+id = "adams1988shifting"
+name = "Adams, Balas and Zawack"
+kind = "paper"
+authors = "J. Adams, E. Balas, D. Zawack"
+year = 1988
+title = "The Shifting Bottleneck Procedure for Job Shop Scheduling"
+venue = "Management Science 34(3), pp. 391-401"
+doi = "10.1287/mnsc.34.3.391"
+role = "Fixing the bottleneck machine moves the bottleneck to another; the same shape as a slack wall moving after the trunk is fixed"
+checked = "2026-12-02, Crossref record (vol 34 issue 3, March 1988, pp. 391-401) and OpenAlex abstract. Full text not read."

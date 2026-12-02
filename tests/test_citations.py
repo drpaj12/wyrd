@@ -9,6 +9,8 @@ ROOT = Path(__file__).parent.parent
 IDS = [
     "vtr", "odin2", "odin", "odin3", "abc", "yosys", "parmys", "slang", "qt", "pygame-ce",
     "creepster", "netlistsvg", "gtkwave", "verilog-town", "graphcrunch", "theryx", "gate-breaker",
+    "bai2002uncertainty", "visweswariah2004ssta", "vanslyke1963pert", "dodin1985criticality",
+    "williams1992criticality", "marquardt2000tvplace", "adams1988shifting",
 ]  # fmt: skip
 
 
@@ -50,6 +52,13 @@ class CitationsTest(unittest.TestCase):
         rows = [ln for ln in lines if ln.startswith(("| A", "| B"))]
         self.assertEqual(len(rows), 2)
         self.assertIn("X (2020). T. V.", render_markdown(items))
+
+    def test_doi_becomes_the_link(self) -> None:
+        c = Citation("a", "A", "preprint", authors="X", year=2020, title="T", doi="10.1/x")
+        self.assertIn("https://doi.org/10.1/x", render_markdown([c]))
+        by_id = {x.id: x for x in load()}
+        self.assertEqual(by_id["bai2002uncertainty"].doi, "10.1109/DAC.2002.1012594")
+        self.assertIn("Crossref", by_id["bai2002uncertainty"].checked)
 
     def test_docs_in_sync(self) -> None:
         text = (ROOT / "docs" / "CITATIONS.md").read_text(encoding="utf-8")

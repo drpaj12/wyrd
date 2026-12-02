@@ -1,0 +1,157 @@
+{
+ "label": "single run",
+ "wall": {
+  "cpd_ns": 4.0,
+  "endpoints": 60,
+  "h1": 2,
+  "h2": 4,
+  "h5": 12,
+  "h10": 20,
+  "share5": 0.2,
+  "d10_pct": 3.5,
+  "class": "tall",
+  "pw5": 12,
+  "pw10": 20
+ },
+ "provenance": {
+  "words2": 3,
+  "words5": 6,
+  "bits_per_word5": 2.0,
+  "max_bits5": 5,
+  "bit_symmetric5": 0.9,
+  "mapped5": 1.0,
+  "cell_words5": 6,
+  "worst_word": "reg:wide",
+  "worst_word_label": "register wide",
+  "top_words5": []
+ },
+ "ties": {
+  "trunk2": 0.75,
+  "trunk5": 0.6,
+  "break2": 2,
+  "break5": 3,
+  "break_ratio5": 0.25,
+  "nolut2": 0,
+  "nolut5": 1
+ },
+ "headroom": {
+  "gain2": {
+   "E": 4,
+   "W": 3,
+   "B": 2
+  },
+  "gain5": {
+   "E": 12,
+   "W": 6,
+   "B": 3
+  },
+  "removal_gain_pct": 0.8
+ },
+ "report": {
+  "paths": 60,
+  "paths_requested": 200000,
+  "truncated": false,
+  "saturated_at": [],
+  "clocks": 1,
+  "multi_clock": false
+ },
+ "connection_wall": {
+  "c1": 5,
+  "c2": 9,
+  "c5": 20,
+  "c10": 30
+ },
+ "name_map": true,
+ "channel_width": {
+  "mode": "fixed",
+  "per_seed": [
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40,
+   40
+  ]
+ },
+ "seeds": {
+  "runs": 12,
+  "wall": {
+   "class": "tall",
+   "h2": {
+    "median": 4,
+    "min": 3,
+    "max": 6
+   },
+   "h5": {
+    "median": 11,
+    "min": 8,
+    "max": 15
+   },
+   "h10": {
+    "median": 19,
+    "min": 15,
+    "max": 24
+   },
+   "words2": {
+    "median": 3,
+    "min": 2,
+    "max": 4
+   },
+   "words5": {
+    "median": 6,
+    "min": 5,
+    "max": 7
+   },
+   "break2": {
+    "median": 2,
+    "min": 2,
+    "max": 3
+   },
+   "break5": {
+    "median": 3,
+    "min": 2,
+    "max": 4
+   },
+   "trunk5": {
+    "median": 0.6,
+    "min": 0.5,
+    "max": 0.7
+   },
+   "cpd_ns": {
+    "median": 4.0,
+    "min": 3.9,
+    "max": 4.2
+   }
+  },
+  "balls": {
+   "rho_n_threshold": 0.2,
+   "count": 3,
+   "main_luts": 4,
+   "main_share_of_design": 0.4,
+   "ball_luts": 7,
+   "sizes": [
+    4,
+    2,
+    1
+   ],
+   "hot": 3
+  },
+  "notes": [
+   "12 runs: cruciality and the main ball are steady from 20 runs"
+  ]
+ },
+ "seeds_requested": 12,
+ "seeds_routed": 12,
+ "files": [
+  "walls/walls.json",
+  "walls/walls.tsv",
+  "walls/words-seeds.tsv",
+  "walls/luts.tsv"
+ ]
+}
