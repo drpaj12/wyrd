@@ -1,0 +1,5 @@
+x	rank	atom	prov_name	file_line	paths_through	share	fanout	in_min_cut
+2	1	la	patterns/$n1@patterns.v:18	patterns.v:18	3	0.7500	3	1
+5	1	la	patterns/$n1@patterns.v:18	patterns.v:18	7	0.6000	3	1
+5	2	lc	patterns/$n3@patterns.v:25	patterns.v:25	5	0.4000	2	0
+5	3	lb	patterns/$n2@patterns.v:18	patterns.v:18	4	0.3000	1	0

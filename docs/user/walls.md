@@ -21,12 +21,12 @@ wyrd walls RUN_DIR --mux-cost mux.json               # mark the muxes that are o
 
 | Option | Meaning |
 |---|---|
-| `RUN_DIR` | the output directory of `odin3-flow ... --walls` (it holds `walls/`), or a `walls/` directory itself |
+| `RUN_DIR` | the output directory of `odin3-flow ... --walls` (it holds `walls/`), or a `walls/` directory itself. The report reads `walls.json`, `walls.tsv` and, when they exist, `endpoints.tsv` and `trunk.tsv` (one run is enough for the exact words and trunk), `words-seeds.tsv` and `luts.tsv` (seeds) |
 | `FILES`, `--top TOP`, `--seeds N`, `--out DIR` | Verilog files: run `odin3-flow --walls --walls-seeds N` (default 10) into `--out DIR` (default `walls-out`), then report. Needs VPR and `VTR_ROOT` (machine settings `[tools] vtr_root`) |
 | `--src PATH` | a Verilog file or a directory of them (repeatable): gives the source line of each location and the pattern hints. Files given as the design need no `--src`. Without sources the report has locations only |
 | `--pass1` | read `pass1/walls` of a two-pass run (the seeds are there; the top-level `walls` shows pass 2's single run) |
 | `--mux-cost FILE` | a `wyrd mux-cost --json` file of the same design: muxes on the wall are listed, wall trunks marked |
-| `--json`, `--limit N` | JSON (schema 1) instead of text; at most N rows of each table |
+| `--json`, `--limit N` | JSON (schema 2) instead of text; at most N rows of each table |
 | `--odin3 PATH`, `--odin3-flow PATH`, `--timeout S` | the programs and the time limit of a flow run |
 
 Exit codes: 0 ok, 1 the flow or the files failed, 2 usage error. Wyrd runs `odin3-flow` as a program and reads the
@@ -42,9 +42,22 @@ wrapper of your machine): the flow runs as one plain process, and `--seeds N` is
 2. **Wall words.** An endpoint's word is the register or output it belongs to (`register s`), or the `file:line` of the
    statement the name map gives it. Per word: the endpoints within 2, 5 and 10 % of the slowest, the LUTs on the 5 %
    paths, the HDL location and the text of that source line, the share of runs it was on the wall, and the hints.
+   When the run has `endpoints.tsv` (Odin III writes it for one run) each word also lists its worst endpoints inside
+   the 5 % wall (the first three, or `--limit N`): the endpoint name, how far it is behind the slowest in % of CPD,
+   and the source location Odin III gives the endpoint. For a register or output the reader found no statement for,
+   that location is Odin III's location of the worst endpoint, marked "(worst endpoint)" in the source line, and not
+   necessarily the word's own statement. Only endpoints within 5 % are listed: a word seen only within 10 % shows a note
+   instead. `word_source` in the JSON says `endpoints.tsv` or `walls.tsv` (an older run:
+   the counts per word only).
 3. **Trunk and break size.** The share of wall paths through one LUT, and the fewest LUTs whose removal cuts every
-   5 % wall path. With 10 or more seeds the report names the trunk: the LUTs on a 5 % wall path in at least 30 % of
-   the runs (the wall core), with the HDL line, its text, the fan-out of the LUT in the mapped BLIF, and the hints.
+   5 % wall path. When the run has `trunk.tsv` the report names the trunk of that single run: the LUTs on most 5 % wall
+   paths (rank 1 is the trunk), each with its HDL line, the text of that line, the number and share of wall paths
+   through it, its fan-out as `trunk.tsv` gives it, and the mark "in one minimum cut" for a LUT that is in the exact
+   minimum cut of the break size. That is one fixed minimum cut, the one nearest the path starts; other minimum cuts can
+   exist, so an unmarked LUT may be in another. The text report prints the list for x = 5 and the list
+   for x = 2 (in the JSON `trunk.single_run.x5` and `x2`); a `trunk.tsv` row without a rank is skipped. With 10 or more seeds the report also names the wall core: the LUTs on a
+   5 % wall path in at least 30 % of the runs, with the HDL line, its text, the fan-out of the LUT in the mapped BLIF,
+   and the hints. A run without `trunk.tsv` gets the wall core from 10 seeds only, as before.
 4. **Critical balls** (10 or more seeds). Groups of LUTs that are near-critical again and again: size, how many are in
    the wall core, and the HDL statements with most of their LUTs.
 5. **Most crucial statements** (10 or more seeds). The HDL lines whose LUTs have the highest cruciality index.
@@ -105,19 +118,26 @@ Wall words (endpoints within 2, 5, 10 % of the slowest)
 
 ## JSON
 
-`--json` prints one object: `schema` (`wyrd-walls`), `schema_version` (1), `run_dir`, `pass1`, `runs`, `wall` (the
-`wall` block of `walls.json`), `class` (`class`, `basis`, `runs`, `caveat`), `headroom` (`sentences` with `x_pct`,
+`--json` prints one object: `schema` (`wyrd-walls`), `schema_version` (2), `run_dir`, `pass1`, `runs`, `wall` (the
+`wall` block of `walls.json`), `word_source`, `class` (`class`, `basis`, `runs`, `caveat`), `headroom` (`sentences` with `x_pct`,
 `endpoints`, `words`, `break`, `basis`, `text`; `removal_gain_pct`, `removal_text`), `words` (per word: `word`,
 `label`, the endpoint counts, `luts_5pct`, `runs_in_wall5`, `share_of_runs`, `where` with `file`, `line`, `source`,
-`lines`, and `hints` with `rule`, `title`, `text`, `evidence`), `trunk` (the shares, break sizes and `luts`, null below
-10 seeds, with a `note`), `balls` (null below 10 seeds), `crucial`, `look_at` (the ranked lines), `mux_cost` (null
-without `--mux-cost`) and `notes`. The keys of a version do not change; a new key means a new `schema_version`.
+`lines`, and `hints` with `rule`, `title`, `text`, `evidence`; and `endpoints`, the worst endpoints of the 5 % wall with
+`endpoint`, `pad`, `rel_slack_pct`, `slack_ns`, `hdl`, `name`, empty without `endpoints.tsv`), `trunk` (the shares, break
+sizes, `luts`: the wall core, null below 10 seeds, with a `note`; and `single_run`: null without `trunk.tsv`, else `source`,
+`min_cut_note` and the lists `x2` and `x5`, each LUT with `rank`, `lut`, `name`, `hdl`, `source`, `paths_through`, `share`,
+`fanout`, `in_min_cut` and `hints`), `balls` (null below 10 seeds), `crucial`, `look_at` (the ranked lines), `mux_cost` (null
+without `--mux-cost`) and `notes`. The keys of a version do not change; a new key means a new `schema_version` (2 since `word_source`, `endpoints` and
+`single_run` were added; no key of version 1 was removed or changed).
 
 ## Limits
 
 * The words are source statements: Odin III hashes net names, several registers on one line share a word, and replicas
   of one module count as one. The report is as good as the name map; the Odin III page has the details.
-* The trunk is named only from 10 seeds (the LUT table); below that the report gives the share and the break size.
+* The trunk of a run without `trunk.tsv` is named only from 10 seeds (the LUT table); below that the report gives the share
+  and the break size. `trunk.tsv` and `endpoints.tsv` are of run 1 only: with seeds they describe the first run, the
+  wall core describes all runs.
+* "In one minimum cut" marks one cut, not all of them (see Trunk and break size above).
 * The hints read the text of the files you give. If they are not the files the run was made from, locations and hints
   are wrong; the report does not check. Names are matched per file, so two modules in one file that declare a signal
   of the same name with different widths are read with the last width.

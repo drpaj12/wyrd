@@ -1,0 +1,6 @@
+endpoint	pad	rel_slack_pct	slack_ns	word	label	prov_name	file_line	in1	in2	in5	in10	worst_path
+wide[3]	0	0.0000	-4.0000	reg:wide	register wide	patterns/$n1@patterns.v:18	patterns.v:18	1	1	1	1	0
+wide[4]	0	0.5000	-3.9800	reg:wide	register wide	patterns/$n1@patterns.v:18	patterns.v:18	0	1	1	1	1
+rot[0]	0	1.2500	-3.9500	reg:rot	register rot			0	1	1	1	2
+rd[2]	1	3.0000	-3.8800	out:rd	pad rd			0	0	1	1	3
+hq7	0	8.0000	-3.6800	stmt:patterns.v:11	patterns.v:11	patterns/$n5@patterns.v:11	patterns.v:11	0	0	0	1	4

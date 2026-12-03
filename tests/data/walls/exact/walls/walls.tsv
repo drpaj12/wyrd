@@ -1,0 +1,8 @@
+word	label	endpoints_2pct	endpoints_5pct	endpoints_10pct	luts_5pct
+reg:wide	register wide	3	8	12	6
+reg:rot	register rot	1	4	6	3
+stmt:patterns.v:11	patterns.v:11	1	2	3	2
+stmt:patterns.v:25	patterns.v:25	1	2	3	2
+out:rd	pad rd	0	1	2	1
+out:is_idle	pad is_idle	0	1	1	1
+out:tick	pad tick	0	1	1	1
